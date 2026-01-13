@@ -1,0 +1,74 @@
+╔══════════════════════════════════════════════════════════════╗
+║          HOSTINGER VPS DEPLOYMENT - QUICK START              ║
+║                    (3 Simple Steps)                          ║
+╚══════════════════════════════════════════════════════════════╝
+
+STEP 1: CONNECT TO YOUR VPS
+───────────────────────────────────────────────────────────────
+ssh root@your-vps-ip
+(Use credentials from Hostinger panel)
+
+
+STEP 2: UPLOAD YOUR CODE
+───────────────────────────────────────────────────────────────
+Option A - From Windows (Run this on your PC):
+    scp -r C:\Users\joseph\Downloads\qfs-main\qfs-main root@your-vps-ip:/var/www/
+
+Option B - Using FileZilla/WinSCP:
+    Upload qfs-main folder to /var/www/ on your VPS
+
+
+STEP 3: RUN THE AUTOMATED SCRIPT
+───────────────────────────────────────────────────────────────
+cd /var/www/qfs-main
+chmod +x deploy_hostinger.sh
+bash deploy_hostinger.sh
+
+When prompted:
+- Enter your domain (e.g., mysite.com)
+- Enter database password (create a strong one)
+- Create admin username and password
+
+
+AFTER DEPLOYMENT - CONFIGURE CREDENTIALS
+───────────────────────────────────────────────────────────────
+Edit the .env file with your actual credentials:
+
+    nano /var/www/qfs/qfs-main/.env
+
+Update these lines:
+- EMAIL_HOST_USER=your-email@gmail.com
+- EMAIL_HOST_PASSWORD=your-app-password
+- NOWPAYMENTS_API_KEY=your-production-key
+- NOWPAYMENTS_IPN_SECRET=your-ipn-secret
+
+Save (Ctrl+X, Y, Enter) and restart:
+
+    sudo systemctl restart gunicorn
+
+
+DONE! 🎉
+───────────────────────────────────────────────────────────────
+Your site is now live at: https://yourdomain.com
+Admin panel: https://yourdomain.com/admin
+
+
+CONFIGURE NOWPAYMENTS WEBHOOK
+───────────────────────────────────────────────────────────────
+1. Go to https://nowpayments.io/
+2. Settings → IPN Settings
+3. Set callback URL: https://yourdomain.com/api/deposits/nowpayments/callback/
+4. Enable IPN
+
+
+USEFUL COMMANDS
+───────────────────────────────────────────────────────────────
+Restart app:        sudo systemctl restart gunicorn
+View logs:          sudo journalctl -u gunicorn -f
+Update code:        bash /var/www/qfs/qfs-main/update.sh
+Backup database:    sudo -u postgres pg_dump qfs_db > backup.sql
+
+
+TOTAL TIME: 10-15 MINUTES ⚡
+
+For detailed documentation, see: HOSTINGER_DEPLOYMENT.md

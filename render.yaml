@@ -1,0 +1,80 @@
+services:
+  - type: web
+    name: qfs-investment-platform
+    env: python
+    region: oregon
+    plan: starter
+    branch: main
+    buildCommand: "pip install --upgrade pip && pip install -r requirements.txt && python manage.py collectstatic --noinput && python manage.py migrate"
+    startCommand: "gunicorn config.wsgi:application --bind 0.0.0.0:$PORT --workers 4 --threads 2 --worker-class gthread --timeout 120 --keep-alive 5 --max-requests 1000 --max-requests-jitter 50 --access-logfile - --error-logfile -"
+    autoDeploy: true
+    envVars:
+      # ============================================
+      # AUTO-CONFIGURED (Don't need to set manually)
+      # ============================================
+      - key: SECRET_KEY
+        value: "kq844f-ovq+i)zn7pk3a&-@*+h^(m8!a*gwcqn%&w*(^6_h-ro"
+      - key: PYTHON_VERSION
+        value: "3.12.0"
+      - key: DEBUG
+        value: "False"
+      - key: ENVIRONMENT
+        value: "production"
+      - key: CONN_MAX_AGE
+        value: "600"
+      - key: CACHE_BACKEND
+        value: "django.core.cache.backends.locmem.LocMemCache"
+      - key: CACHE_LOCATION
+        value: "tesla-giveaway-cache"
+      - key: SESSION_ENGINE
+        value: "django.contrib.sessions.backends.db"
+      
+      # Security (HTTPS)
+      - key: CSRF_COOKIE_SECURE
+        value: "True"
+      - key: SESSION_COOKIE_SECURE
+        value: "True"
+      - key: SECURE_SSL_REDIRECT
+        value: "True"
+      - key: SECURE_HSTS_SECONDS
+        value: "31536000"
+      - key: SECURE_HSTS_INCLUDE_SUBDOMAINS
+        value: "True"
+      - key: SECURE_HSTS_PRELOAD
+        value: "True"
+      
+      # Hosts and CSRF
+      - key: ALLOWED_HOSTS
+        value: ".onrender.com"
+      - key: CSRF_TRUSTED_ORIGINS
+        value: "https://qfs-investment-platform.onrender.com"
+      
+      # Email SMTP settings
+      - key: EMAIL_BACKEND
+        value: "django.core.mail.backends.smtp.EmailBackend"
+      - key: EMAIL_HOST
+        value: "smtp.gmail.com"
+      - key: EMAIL_PORT
+        value: "587"
+      - key: EMAIL_USE_TLS
+        value: "True"
+      - key: EMAIL_HOST_USER
+        value: "aegiscyberops@gmail.com"
+      - key: EMAIL_HOST_PASSWORD
+        value: "umltfelmnocznwpo"
+      - key: DEFAULT_FROM_EMAIL
+        value: "aegiscyberops@gmail.com"
+      - key: ADMIN_EMAIL
+        value: "stateofisrl@gmail.com"
+      
+      # Database (auto-linked from PostgreSQL service)
+      - key: DATABASE_URL
+        fromDatabase:
+          name: qfs-investment-db
+          property: connectionString
+
+databases:
+  - name: qfs-investment-db
+    databaseName: qfs_platform
+    user: qfs_user
+    region: oregon

@@ -1,0 +1,106 @@
+"""
+Deposits models.
+"""
+
+from django.db import models
+from django.contrib.auth import get_user_model
+from django.utils import timezone
+
+User = get_user_model()
+
+
+class CryptoWallet(models.Model):
+    """Cryptocurrency wallet addresses (admin managed)."""
+    
+    CRYPTO_CHOICES = [
+        ('BTC', 'Bitcoin'),
+        ('ETH', 'Ethereum'),
+        ('USDT-ERC20', 'USDT (ERC-20 - Ethereum)'),
+        ('USDT-TRC20', 'USDT (TRC-20 - Tron)'),
+        ('USDT-BEP20', 'USDT (BEP-20 - BSC)'),
+        ('USDC', 'USD Coin'),
+        ('BNB', 'Binance Coin'),
+        ('LTC', 'Litecoin'),
+        ('XRP', 'Ripple'),
+        ('ADA', 'Cardano'),
+    ]
+    
+    cryptocurrency = models.CharField(
+        max_length=20, 
+        choices=CRYPTO_CHOICES, 
+        unique=True
+    )
+    # Allow reuse of the same wallet address across multiple cryptos (e.g., ETH & USDT-ERC20)
+    wallet_address = models.CharField(max_length=200)
+    is_active = models.BooleanField(default=True)
+    # Use default instead of auto_now_add so admin can edit creation time when needed
+    created_at = models.DateTimeField(default=timezone.now)
+    updated_at = models.DateTimeField(auto_now=True)
+    
+    class Meta:
+        ordering = ['cryptocurrency']
+        verbose_name = 'Crypto Wallet'
+        verbose_name_plural = 'Crypto Wallets'
+    
+    def __str__(self):
+        return f"{self.cryptocurrency} - {self.wallet_address[:20]}..."
+
+
+class Deposit(models.Model):
+    """User deposit model."""
+    
+    STATUS_CHOICES = [
+        ('pending', 'Pending'),
+        ('approved', 'Approved'),
+        ('rejected', 'Rejected'),
+    ]
+    
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='deposits')
+    cryptocurrency = models.CharField(max_length=10, choices=CryptoWallet.CRYPTO_CHOICES)
+    currency_amount = models.DecimalField(max_digits=15, decimal_places=2, null=True, blank=True, help_text='Amount entered in platform currency')
+    amount = models.DecimalField(max_digits=15, decimal_places=8, help_text='Cryptocurrency amount')
+    proof_type = models.CharField(
+        max_length=20,
+        choices=[
+            ('transaction_id', 'Transaction ID'),
+            ('screenshot', 'Screenshot'),
+            ('note', 'Note'),
+        ]
+    )
+    proof_content = models.TextField()  # Transaction ID, screenshot URL, or note
+    proof_image = models.ImageField(upload_to='deposit_proofs/', null=True, blank=True)
+    status = models.CharField(
+        max_length=20,
+        choices=STATUS_CHOICES,
+        default='pending'
+    )
+    admin_notes = models.TextField(blank=True, null=True)
+    # Use default instead of auto_now_add so admins can set it manually when needed
+    created_at = models.DateTimeField(default=timezone.now)
+    approved_at = models.DateTimeField(null=True, blank=True)
+    approved_by = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='approved_deposits'
+    )
+    
+    class Meta:
+        ordering = ['-created_at']
+        verbose_name = 'Deposit'
+        verbose_name_plural = 'Deposits'
+        indexes = [
+            models.Index(fields=['-created_at']),
+            models.Index(fields=['status', '-created_at']),
+            models.Index(fields=['user', '-created_at']),
+            models.Index(fields=['cryptocurrency']),
+        ]
+    
+    def get_crypto_symbol(self):
+        """Get just the cryptocurrency symbol (e.g., BTC, ETH)."""
+        # The cryptocurrency field already stores the short code
+        return self.cryptocurrency
+    
+    def __str__(self):
+        return f"{self.user.email} - {self.cryptocurrency} {self.amount}"

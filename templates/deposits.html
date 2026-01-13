@@ -1,0 +1,625 @@
+{% extends 'base.html' %}
+{% load currency_filters %}
+
+{% block title %}Deposits - TESLA CAPITAL{% endblock %}
+
+{% block content %}
+<div class="space-y-8 px-4 md:px-0">
+    <h1 class="text-2xl md:text-3xl font-bold text-gray-900">Deposit</h1>
+
+    <!-- Alert Messages (hidden, will trigger modal) -->
+    {% if success %}
+    <div id="alert-success-msg" style="display:none">{{ success }}</div>
+    {% endif %}
+    
+    {% if error %}
+    <div id="alert-error-msg" style="display:none">{{ error }}</div>
+    {% endif %}
+
+    <!-- Payment Method Selection -->
+    <div class="bg-white rounded-lg shadow-lg p-4 border border-gray-300 mb-4">
+        <h2 class="text-xl font-bold text-gray-900 mb-3">Choose Payment Method</h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <!-- Automatic Payment -->
+            <div class="payment-method-card border-2 border-blue-600 bg-blue-50 rounded-lg p-4 cursor-pointer transition-all" onclick="selectPaymentMethod('auto')">
+                <div class="flex items-center gap-2 mb-2">
+                    <div class="w-10 h-10 bg-blue-600 rounded-full flex items-center justify-center">
+                        <i class="fas fa-bolt text-white text-lg"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-base font-bold text-gray-900">Instant Payment</h3>
+                        <span class="text-xs bg-green-100 text-green-700 px-2 py-0.5 rounded-full font-semibold">Recommended</span>
+                    </div>
+                </div>
+                <ul class="space-y-1 text-xs text-gray-700">
+                    <li class="flex items-center gap-2"><i class="fas fa-check text-green-600"></i> Auto-approved instantly</li>
+                    <li class="flex items-center gap-2"><i class="fas fa-check text-green-600"></i> Blockchain verified</li>
+                    <li class="flex items-center gap-2"><i class="fas fa-check text-green-600"></i> No manual approval</li>
+                </ul>
+            </div>
+            
+            <!-- Manual Upload -->
+            <div class="payment-method-card border-2 border-gray-300 rounded-lg p-4 cursor-pointer hover:border-gray-400 transition-all" onclick="selectPaymentMethod('manual')">
+                <div class="flex items-center gap-2 mb-2">
+                    <div class="w-10 h-10 bg-gray-600 rounded-full flex items-center justify-center">
+                        <i class="fas fa-upload text-white text-lg"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-base font-bold text-gray-900">Manual Upload</h3>
+                        <span class="text-xs bg-gray-100 text-gray-700 px-2 py-0.5 rounded-full font-semibold">Traditional</span>
+                    </div>
+                </div>
+                <ul class="space-y-1 text-xs text-gray-700">
+                    <li class="flex items-center gap-2"><i class="fas fa-clock text-gray-600"></i> Admin approval required</li>
+                    <li class="flex items-center gap-2"><i class="fas fa-clock text-gray-600"></i> Upload proof</li>
+                    <li class="flex items-center gap-2"><i class="fas fa-clock text-gray-600"></i> Varies processing</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- Automatic Payment Form -->
+    <div id="auto-payment-form" class="bg-white rounded-lg shadow-lg p-4 border border-gray-300">
+        <h2 class="text-xl font-bold text-gray-900 mb-4"><i class="fas fa-bolt text-blue-600"></i> Instant Crypto Payment</h2>
+        
+        <!-- Add CSRF token for API calls -->
+        {% csrf_token %}
+        
+        <div class="space-y-4">
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">Select Cryptocurrency</label>
+                <input type="hidden" id="auto-cryptocurrency" required>
+                <div class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2">
+                    {% for wallet in wallets %}
+                    <div class="auto-crypto-option border-2 border-gray-300 rounded-lg p-2 cursor-pointer hover:border-blue-400 hover:bg-blue-50 transition-all duration-200" 
+                         data-crypto="{{ wallet.cryptocurrency }}"
+                         onclick="selectAutoCrypto(this)">
+                        <div class="flex flex-col items-center text-center space-y-1">
+                            {% if wallet.cryptocurrency == 'BTC' %}
+                            <i class="fab fa-bitcoin text-orange-500 text-2xl"></i>
+                            {% elif wallet.cryptocurrency == 'ETH' %}
+                            <i class="fab fa-ethereum text-blue-500 text-2xl"></i>
+                            {% elif 'USDT' in wallet.cryptocurrency %}
+                            <i class="fas fa-dollar-sign text-green-600 text-2xl"></i>
+                            {% elif wallet.cryptocurrency == 'USDC' %}
+                            <i class="fas fa-dollar-sign text-blue-600 text-2xl"></i>
+                            {% elif wallet.cryptocurrency == 'BNB' %}
+                            <i class="fas fa-coins text-yellow-500 text-2xl"></i>
+                            {% elif wallet.cryptocurrency == 'LTC' %}
+                            <i class="fab fa-litecoin text-gray-600 text-2xl"></i>
+                            {% elif wallet.cryptocurrency == 'XRP' %}
+                            <i class="fas fa-coins text-blue-400 text-2xl"></i>
+                            {% elif wallet.cryptocurrency == 'ADA' %}
+                            <i class="fas fa-coins text-blue-700 text-2xl"></i>
+                            {% else %}
+                            <i class="fas fa-coins text-gray-900 text-2xl"></i>
+                            {% endif %}
+                            <span class="font-bold text-gray-900 text-xs">{{ wallet.cryptocurrency }}</span>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                <p class="text-xs text-gray-600 mt-1.5">Select the cryptocurrency you want to deposit</p>
+            </div>
+            
+            <div>
+                <label for="auto-amount" class="block text-sm font-medium text-gray-700 mb-2">Amount in USD</label>
+                <input type="number" id="auto-amount" step="0.01" min="20" required class="w-full px-3 py-2 bg-white border border-gray-300 text-gray-900 rounded-lg focus:ring-2 focus:ring-blue-600 transition" placeholder="Enter amount in USD">
+                <p class="text-xs text-gray-600 mt-1">Minimum: $20.00</p>
+            </div>
+            
+            <button id="generate-payment-btn" onclick="createAutoPayment()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-4 rounded-lg transition disabled:bg-gray-400 disabled:cursor-not-allowed">
+                <span id="btn-text"><i class="fas fa-rocket mr-2"></i>Generate Payment Address</span>
+                <span id="btn-loading" class="hidden"><i class="fas fa-spinner fa-spin mr-2"></i>Generating...</span>
+            </button>
+            
+            <div class="bg-blue-50 border border-blue-200 rounded-lg p-3">
+                <p class="text-xs text-blue-900"><i class="fas fa-info-circle mr-1"></i><strong>How it works:</strong></p>
+                <ul class="text-xs text-blue-800 mt-1.5 space-y-0.5 list-disc list-inside">
+                    <li>Get a unique payment address</li>
+                    <li>Send exact crypto amount</li>
+                    <li>Auto-verified on blockchain</li>
+                    <li>Account credited instantly</li>
+                </ul>
+            </div>
+        </div>
+        
+        <!-- Payment Details (shown after creating payment) -->
+        <div id="payment-details" class="mt-4 hidden">
+            <div class="bg-blue-50 border-2 border-blue-600 rounded-lg p-4">
+                <h3 class="text-lg font-bold text-gray-900 mb-3"><i class="fas fa-wallet text-blue-600"></i> Send Payment To:</h3>
+                
+                <div class="space-y-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-600 mb-1">PAYMENT ADDRESS</label>
+                        <div class="flex gap-2">
+                            <input type="text" id="payment-address" readonly class="flex-1 px-3 py-2 bg-white border border-gray-300 text-gray-900 rounded-lg font-mono text-sm">
+                            <button onclick="copyPaymentAddress()" class="bg-white hover:bg-gray-100 text-gray-900 px-3 py-2 rounded-lg border border-gray-300 font-semibold transition">
+                                <i class="fas fa-copy"></i>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-600 mb-1">EXACT AMOUNT TO SEND</label>
+                        <div class="flex gap-2">
+                            <input type="text" id="payment-amount" readonly class="flex-1 px-3 py-2 bg-white border border-gray-300 text-gray-900 rounded-lg font-mono text-base font-bold">
+                            <button onclick="copyPaymentAmount()" class="bg-white hover:bg-gray-100 text-gray-900 px-3 py-2 rounded-lg border border-gray-300 font-semibold transition">
+                                <i class="fas fa-copy"></i>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-yellow-50 border border-yellow-200 rounded-lg p-3">
+                        <p class="text-xs text-gray-700"><strong><i class="fas fa-exclamation-triangle text-yellow-600"></i> Important:</strong></p>
+                        <ul class="text-xs text-gray-700 mt-1.5 space-y-0.5 list-disc list-inside">
+                            <li>Send the <strong>exact amount</strong> shown</li>
+                            <li>Use the <strong>correct network</strong></li>
+                            <li>Auto-credited after confirmation</li>
+                            <li>Unique address for this payment</li>
+                        </ul>
+                    </div>
+                    
+                    <div id="payment-status" class="text-center py-4">
+                        <div class="inline-flex items-center gap-2 text-gray-700">
+                            <div class="animate-spin rounded-full h-5 w-5 border-2 border-blue-600 border-t-transparent"></div>
+                            <span>Waiting for payment...</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Manual Payment Form -->
+    <div id="manual-payment-form" class="bg-white rounded-lg shadow-lg p-4 border border-gray-300 hidden">
+        <h2 class="text-xl font-bold text-gray-900 mb-4"><i class="fas fa-upload text-gray-600"></i> Manual Deposit Upload</h2>
+
+        <form id="deposit-form" method="post" action="/deposits/" enctype="multipart/form-data" onsubmit="return handleDepositSubmit()" class="space-y-4">
+            {% csrf_token %}
+            
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-3">Select Cryptocurrency</label>
+                <input type="hidden" id="cryptocurrency" name="cryptocurrency" required>
+                    <div class="grid grid-cols-3 sm:grid-cols-3 gap-2">
+                        {% for wallet in wallets %}
+                        <div class="crypto-option border-2 border-gray-300 rounded-lg p-3 cursor-pointer hover:border-gray-400 hover:bg-gray-50 transition-all duration-200" 
+                             data-crypto="{{ wallet.cryptocurrency }}" 
+                             data-address="{{ wallet.wallet_address }}"
+                             onclick="selectCrypto(this)">
+                            <div class="flex flex-col items-center text-center space-y-1">
+                                {% if wallet.cryptocurrency == 'BTC' %}
+                                <i class="fab fa-bitcoin text-orange-500 text-2xl"></i>
+                                {% elif wallet.cryptocurrency == 'ETH' %}
+                                <i class="fab fa-ethereum text-blue-500 text-2xl"></i>
+                                {% elif 'USDT' in wallet.cryptocurrency %}
+                                <i class="fas fa-dollar-sign text-green-600 text-2xl"></i>
+                                {% elif wallet.cryptocurrency == 'USDC' %}
+                                <i class="fas fa-dollar-sign text-blue-600 text-2xl"></i>
+                                {% elif wallet.cryptocurrency == 'BNB' %}
+                                <i class="fas fa-coins text-yellow-500 text-2xl"></i>
+                                {% elif wallet.cryptocurrency == 'LTC' %}
+                                <i class="fab fa-litecoin text-gray-600 text-2xl"></i>
+                                {% elif wallet.cryptocurrency == 'XRP' %}
+                                <i class="fas fa-coins text-blue-400 text-2xl"></i>
+                                {% elif wallet.cryptocurrency == 'ADA' %}
+                                <i class="fas fa-coins text-blue-700 text-2xl"></i>
+                                {% else %}
+                                <i class="fas fa-coins text-gray-900 text-2xl"></i>
+                                {% endif %}
+                                <span class="font-bold text-gray-900 text-xs">{{ wallet.cryptocurrency }}</span>
+                                <span class="text-xs text-gray-600 hidden sm:block">{{ wallet.get_cryptocurrency_display }}</span>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    <p class="text-sm text-gray-600 mt-2">Select the cryptocurrency you sent</p>
+                </div>
+
+                <div id="selected-wallet" class="mt-4 hidden" aria-live="polite">
+                    <div class="bg-white border border-gray-300 rounded-lg p-4">
+                        <h4 class="font-bold text-gray-900 mb-2">Receiving Address</h4>
+                        <p id="selected-wallet-address" class="text-gray-600 break-all text-sm mb-3 font-mono">Choose a cryptocurrency to reveal the receiving address.</p>
+                        <button type="button" id="copy-selected-wallet" class="hidden bg-white hover:bg-gray-100 text-gray-900 px-3 py-1 rounded text-sm transition font-semibold border border-gray-300" onclick="copyAddress()">Copy Address</button>
+                    </div>
+                </div>
+
+                <div>
+                    <label for="amount" class="block text-sm font-medium text-gray-700 mb-2">Amount in {{ currency_symbol }}</label>
+                    <div class="flex gap-2">
+                        <input type="number" id="amount" name="amount" step="0.01" min="0.01" required class="flex-1 px-3 py-2 bg-white border border-gray-300 text-gray-900 rounded-lg focus:ring-2 focus:ring-blue-600 transition placeholder-gray-500" placeholder="Enter amount in {{ currency_symbol }}" onchange="convertToCrypto()" oninput="convertToCrypto()">
+                    </div>
+                    <p class="text-sm text-gray-600 mt-2">Enter the amount you deposited</p>
+                </div>
+
+                <div id="crypto-conversion" class="hidden bg-blue-50 border border-blue-200 rounded-lg p-3">
+                    <p class="text-sm text-gray-700"><strong>Crypto Amount:</strong> <span id="crypto-amount-display">0.00000000</span> <span id="selected-crypto">BTC</span></p>
+                    <p class="text-xs text-gray-600 mt-1">Exchange rate: 1 USD = {{ exchange_rate }} {{ currency_symbol }}</p>
+                </div>
+
+                <div>
+                    <label for="proof_type" class="block text-sm font-medium text-gray-700 mb-2">Proof Type</label>
+                    <select id="proof_type" name="proof_type" required class="w-full px-4 py-3 bg-white border border-gray-300 text-gray-900 rounded-lg focus:ring-2 focus:ring-blue-600 transition">
+                        <option value="">Select proof type...</option>
+                        <option value="transaction_id">Transaction ID</option>
+                        <option value="screenshot">Screenshot</option>
+                        <option value="note">Note</option>
+                    </select>
+                </div>
+
+                <div id="proof-content-group">
+                    <label for="proof_content" class="block text-sm font-medium text-gray-700 mb-2">Proof Content</label>
+                    <textarea id="proof_content" name="proof_content" rows="3" class="w-full px-4 py-3 bg-white border border-gray-300 text-gray-900 rounded-lg focus:ring-2 focus:ring-blue-600 transition placeholder-gray-500"></textarea>
+                </div>
+
+                <div id="proof-image-group" class="hidden">
+                    <label for="proof_image" class="block text-sm font-medium text-gray-700 mb-2">Upload Screenshot</label>
+                    <input type="file" id="proof_image" name="proof_image" accept="image/*" class="w-full px-4 py-3 bg-white border border-gray-300 text-gray-600 rounded-lg">
+                </div>
+
+                <button type="submit" class="w-full bg-gray-600 hover:bg-gray-700 text-white font-bold py-3 px-4 rounded-lg transition">
+                    <i class="fas fa-upload mr-2"></i>Submit Deposit
+                </button>
+            </form>
+    </div>
+</div>
+
+<script>
+let currentPaymentId = null;
+let paymentCheckInterval = null;
+
+// Select cryptocurrency for automatic payment
+function selectAutoCrypto(element) {
+    // Remove selected class from all auto crypto options
+    document.querySelectorAll('.auto-crypto-option').forEach(option => {
+        option.classList.remove('border-blue-600', 'bg-blue-100');
+        option.classList.add('border-gray-300');
+    });
+    
+    // Add selected class to clicked option
+    element.classList.remove('border-gray-300');
+    element.classList.add('border-blue-600', 'bg-blue-100');
+    
+    // Set the hidden input value
+    const crypto = element.getAttribute('data-crypto');
+    document.getElementById('auto-cryptocurrency').value = crypto;
+}
+
+// Payment Method Selection
+function selectPaymentMethod(method) {
+    const autoForm = document.getElementById('auto-payment-form');
+    const manualForm = document.getElementById('manual-payment-form');
+    const methodCards = document.querySelectorAll('.payment-method-card');
+    
+    methodCards.forEach(card => {
+        card.classList.remove('border-blue-600', 'bg-blue-50');
+        card.classList.add('border-gray-300');
+    });
+    
+    if (method === 'auto') {
+        event.currentTarget.classList.remove('border-gray-300');
+        event.currentTarget.classList.add('border-blue-600', 'bg-blue-50');
+        autoForm.classList.remove('hidden');
+        manualForm.classList.add('hidden');
+    } else {
+        event.currentTarget.classList.remove('border-gray-300');
+        event.currentTarget.classList.add('border-blue-600', 'bg-blue-50');
+        autoForm.classList.add('hidden');
+        manualForm.classList.remove('hidden');
+    }
+}
+
+// Create Automatic Payment
+async function createAutoPayment() {
+    const cryptocurrency = document.getElementById('auto-cryptocurrency').value;
+    const amount = document.getElementById('auto-amount').value;
+    
+    if (!cryptocurrency || !amount || amount < 20) {
+        showInlineAlert('Please select a cryptocurrency and enter an amount of at least $20', 'error');
+        return;
+    }
+    
+    // Show loading state
+    const btn = document.getElementById('generate-payment-btn');
+    const btnText = document.getElementById('btn-text');
+    const btnLoading = document.getElementById('btn-loading');
+    btn.disabled = true;
+    btnText.classList.add('hidden');
+    btnLoading.classList.remove('hidden');
+    
+    console.log('[AUTO-PAYMENT] Creating payment:', { cryptocurrency, amount });
+    
+    try {
+        const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+        console.log('[AUTO-PAYMENT] CSRF Token:', csrfToken ? 'Found' : 'Missing');
+        
+        const response = await fetch('/api/deposits/nowpayments/create/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': csrfToken
+            },
+            credentials: 'same-origin',
+            body: JSON.stringify({
+                cryptocurrency: cryptocurrency,
+                amount_usd: parseFloat(amount)
+            })
+        });
+        
+        console.log('[AUTO-PAYMENT] Response status:', response.status);
+        const data = await response.json();
+        console.log('[AUTO-PAYMENT] Response data:', data);
+        
+        if (data.success) {
+            currentPaymentId = data.payment_id;
+            displayPaymentDetails(data);
+            startPaymentStatusCheck(data.payment_id);
+            showInlineAlert('Payment address generated! Send the exact amount shown below.', 'success');
+        } else {
+            console.error('[AUTO-PAYMENT] Error:', data.error);
+            showInlineAlert('Error: ' + (data.error || 'Failed to create payment. Please try again.'), 'error');
+        }
+    } catch (error) {
+        console.error('[AUTO-PAYMENT] Network error:', error);
+        showInlineAlert('Network error: ' + error.message + '. Please check your connection and try again.', 'error');
+    } finally {
+        // Reset button state
+        btn.disabled = false;
+        btnText.classList.remove('hidden');
+        btnLoading.classList.add('hidden');
+    }
+}
+
+// Display Payment Details
+function displayPaymentDetails(data) {
+    document.getElementById('payment-address').value = data.pay_address;
+    document.getElementById('payment-amount').value = `${data.pay_amount} ${data.pay_currency}`;
+    document.getElementById('payment-details').classList.remove('hidden');
+    
+    // Scroll to payment details
+    document.getElementById('payment-details').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+// Copy Functions
+function copyPaymentAddress() {
+    const address = document.getElementById('payment-address').value;
+    navigator.clipboard.writeText(address).then(() => {
+        showInlineAlert('Payment address copied to clipboard!', 'success');
+    });
+}
+
+function copyPaymentAmount() {
+    const amount = document.getElementById('payment-amount').value;
+    navigator.clipboard.writeText(amount).then(() => {
+        showInlineAlert('Payment amount copied to clipboard!', 'success');
+    });
+}
+
+// Check Payment Status
+function startPaymentStatusCheck(paymentId) {
+    if (paymentCheckInterval) {
+        clearInterval(paymentCheckInterval);
+    }
+    
+    paymentCheckInterval = setInterval(async () => {
+        try {
+            const response = await fetch(`/api/deposits/nowpayments/status/${paymentId}/`, {
+                credentials: 'same-origin'
+            });
+            const data = await response.json();
+            
+            if (data.success) {
+                updatePaymentStatus(data.payment_status);
+                
+                if (data.payment_status === 'finished' || data.payment_status === 'confirmed') {
+                    clearInterval(paymentCheckInterval);
+                    showInlineAlert('Payment confirmed! Your account has been credited.', 'success');
+                    setTimeout(() => window.location.reload(), 2000);
+                } else if (data.payment_status === 'failed' || data.payment_status === 'expired') {
+                    clearInterval(paymentCheckInterval);
+                    updatePaymentStatus(data.payment_status);
+                }
+            }
+        } catch (error) {
+            console.error('Status check error:', error);
+        }
+    }, 10000); // Check every 10 seconds
+}
+
+function updatePaymentStatus(status) {
+    const statusDiv = document.getElementById('payment-status');
+    const statusMessages = {
+        'waiting': '<div class="inline-flex items-center gap-2 text-gray-700"><div class="animate-spin rounded-full h-5 w-5 border-2 border-blue-600 border-t-transparent"></div><span>Waiting for payment...</span></div>',
+        'confirming': '<div class="inline-flex items-center gap-2 text-blue-600"><div class="animate-spin rounded-full h-5 w-5 border-2 border-blue-600 border-t-transparent"></div><span>Confirming on blockchain...</span></div>',
+        'confirmed': '<div class="inline-flex items-center gap-2 text-green-600"><i class="fas fa-check-circle text-xl"></i><span>Payment confirmed!</span></div>',
+        'finished': '<div class="inline-flex items-center gap-2 text-green-600"><i class="fas fa-check-circle text-xl"></i><span>Payment completed!</span></div>',
+        'failed': '<div class="inline-flex items-center gap-2 text-red-600"><i class="fas fa-times-circle text-xl"></i><span>Payment failed</span></div>',
+        'expired': '<div class="inline-flex items-center gap-2 text-yellow-600"><i class="fas fa-exclamation-circle text-xl"></i><span>Payment expired</span></div>'
+    };
+    
+    statusDiv.innerHTML = statusMessages[status] || statusMessages['waiting'];
+}
+
+function selectCrypto(element) {
+    // Remove selected class from all crypto options
+    document.querySelectorAll('.crypto-option').forEach(option => {
+        option.classList.remove('border-blue-600', 'bg-blue-100');
+        option.classList.add('border-gray-300');
+    });
+    
+    // Add selected class to clicked option
+    element.classList.remove('border-gray-300');
+    element.classList.add('border-blue-600', 'bg-blue-100');
+    
+    // Set the hidden input value
+    const crypto = element.getAttribute('data-crypto');
+    const address = element.getAttribute('data-address');
+    document.getElementById('cryptocurrency').value = crypto;
+    
+    // Update wallet address display
+    const walletDiv = document.getElementById('selected-wallet');
+    const addressEl = document.getElementById('selected-wallet-address');
+    const copyBtn = document.getElementById('copy-selected-wallet');
+    
+    if (address) {
+        walletDiv.classList.remove('hidden');
+        addressEl.textContent = address;
+        copyBtn.classList.remove('hidden');
+    }
+    
+    // Recalculate crypto amount
+    convertToCrypto();
+}
+
+function updateWallet() {
+    // This function is no longer needed but kept for compatibility
+    convertToCrypto();
+}
+
+// Handle proof type change to show/hide screenshot upload
+function handleProofTypeChange() {
+    const proofType = document.getElementById('proof_type').value;
+    const proofContentGroup = document.getElementById('proof-content-group');
+    const proofImageGroup = document.getElementById('proof-image-group');
+    const proofContent = document.getElementById('proof_content');
+    const proofImage = document.getElementById('proof_image');
+    
+    if (proofType === 'screenshot') {
+        proofContentGroup.classList.add('hidden');
+        proofImageGroup.classList.remove('hidden');
+        proofContent.required = false;
+        proofImage.required = true;
+    } else {
+        proofContentGroup.classList.remove('hidden');
+        proofImageGroup.classList.add('hidden');
+        proofContent.required = true;
+        proofImage.required = false;
+    }
+}
+
+// Add event listener on page load
+document.addEventListener('DOMContentLoaded', function() {
+    const proofTypeSelect = document.getElementById('proof_type');
+    if (proofTypeSelect) {
+        proofTypeSelect.addEventListener('change', handleProofTypeChange);
+    }
+});
+
+function copyAddress() {
+    const address = document.getElementById('selected-wallet-address').textContent;
+    navigator.clipboard.writeText(address).then(() => {
+        alert('Address copied to clipboard!');
+    });
+}
+
+function convertToCrypto() {
+    const amountInput = document.getElementById('amount');
+    const cryptoSelect = document.getElementById('cryptocurrency');
+    const conversionDiv = document.getElementById('crypto-conversion');
+    const cryptoAmountDisplay = document.getElementById('crypto-amount-display');
+    const selectedCryptoSpan = document.getElementById('selected-crypto');
+    
+    const amount = parseFloat(amountInput.value);
+    const selectedCrypto = cryptoSelect.value;
+    
+    if (!amount || amount <= 0 || !selectedCrypto) {
+        conversionDiv.classList.add('hidden');
+        return;
+    }
+    
+    // Exchange rates from template context
+    const exchangeRate = parseFloat('{{ exchange_rate }}');
+    const cryptoPrices = {{ crypto_prices|safe }};
+    
+    if (!cryptoPrices[selectedCrypto]) {
+        conversionDiv.classList.add('hidden');
+        return;
+    }
+    
+    // Conversion: Platform Currency → USD → Crypto
+    // Step 1: Convert platform currency to USD
+    const usdAmount = amount / exchangeRate;
+    
+    // Step 2: Convert USD to crypto
+    const cryptoPrice = parseFloat(cryptoPrices[selectedCrypto]);
+    const cryptoAmount = usdAmount / cryptoPrice;
+    
+    // Format to 8 decimal places
+    cryptoAmountDisplay.textContent = cryptoAmount.toFixed(8);
+    selectedCryptoSpan.textContent = selectedCrypto;
+    conversionDiv.classList.remove('hidden');
+    
+    // Store the calculated amount in the hidden form field or directly in the amount field
+    amountInput.dataset.cryptoAmount = cryptoAmount.toFixed(8);
+}
+
+function handleDepositSubmit() {
+    const amountInput = document.getElementById('amount');
+    const currencyAmount = parseFloat(amountInput.value);
+
+    if (!currencyAmount || currencyAmount <= 0) {
+        alert('Please enter a valid amount');
+        return false;
+    }
+
+    // Allow normal form submission; server will render alert divs
+    return true;
+}
+
+// Light themed alert modal
+function showInlineAlert(message, type) {
+    const overlay = document.createElement('div');
+    overlay.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.5);display:flex;align-items:center;justify-content:center;z-index:10000;animation:fadeIn 0.2s ease-out';
+    
+    const modal = document.createElement('div');
+    modal.style.cssText = 'background:white;border-radius:16px;padding:0;max-width:420px;width:90%;box-shadow:0 20px 40px rgba(0,0,0,0.15);animation:slideUp 0.3s ease-out;overflow:hidden;border:1px solid #e5e7eb';
+    
+    const icon = type === 'success' ? '✓' : '✕';
+    const title = type === 'success' ? 'Success' : 'Error';
+    
+    modal.innerHTML = `
+        <style>
+            @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+            @keyframes slideUp { from { transform: translateY(50px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+            @keyframes iconPop { from { transform: scale(0); } to { transform: scale(1); } }
+            .alert-btn:hover { background:#f3f4f6; }
+        </style>
+        <div style="padding:40px 32px 32px;text-align:center;background:#fafafa">
+            <div style="width:64px;height:64px;background:white;border-radius:50%;margin:0 auto 20px;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(0,0,0,0.08);animation:iconPop 0.3s ease-out;border:2px solid #e5e7eb">
+                <span style="font-size:32px;color:#374151">${icon}</span>
+            </div>
+            <h2 style="color:#111827;font-size:22px;font-weight:700;margin:0 0 8px">${title}</h2>
+        </div>
+        <div style="padding:24px 32px 32px">
+            <p style="color:#6b7280;font-size:15px;margin:0 0 24px;line-height:1.6">${message}</p>
+            <button id="alert-ok-btn" class="alert-btn" style="background:#f9fafb;color:#374151;border:1px solid #d1d5db;padding:12px 24px;border-radius:10px;font-weight:600;cursor:pointer;font-size:15px;width:100%;transition:all 0.2s">Okay</button>
+        </div>
+    `;
+    
+    overlay.appendChild(modal);
+    document.body.appendChild(overlay);
+    
+    const closeAlert = () => {
+        overlay.style.animation = 'fadeIn 0.2s ease-out reverse';
+        modal.style.animation = 'slideUp 0.3s ease-out reverse';
+        setTimeout(() => overlay.remove(), 200);
+    };
+    
+    document.getElementById('alert-ok-btn').onclick = closeAlert;
+    overlay.onclick = (e) => { if (e.target === overlay) closeAlert(); };
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    const successDiv = document.getElementById('alert-success-msg');
+    const errorDiv = document.getElementById('alert-error-msg');
+    
+    if (successDiv && successDiv.textContent.trim()) {
+        showInlineAlert(successDiv.textContent.trim(), 'success');
+        successDiv.remove();
+    } else if (errorDiv && errorDiv.textContent.trim()) {
+        showInlineAlert(errorDiv.textContent.trim(), 'error');
+        errorDiv.remove();
+    }
+});
+</script>
+{% endblock %}

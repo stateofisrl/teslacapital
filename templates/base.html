@@ -1,0 +1,189 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="{{ language_code }}" {% if site_language.is_rtl %}dir="rtl"{% endif %}>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+    <title>{% block title %}QUANTUM FINANCIAL SYSTEM{% endblock %}</title>
+    
+    <!-- Favicons -->
+    <link rel="icon" type="image/svg+xml" href="{% static 'images/favicon.svg' %}">
+    <link rel="icon" type="image/x-icon" href="{% static 'favicon.ico' %}">
+    <link rel="shortcut icon" href="{% static 'favicon.ico' %}">
+    
+    <!-- PWA Meta Tags -->
+    <meta name="theme-color" content="#000000">
+    <meta name="description" content="Tesla Capital is an global ECN Forex broker, providing Forex trading, CFD's, Stocks, Commodities, Spot metals and Indices.">
+    <meta name="keywords" content="Tesla Capital, CD Trading, Forex Trading, ECN Broker, Online Trading, CFD, Stocks, Commodities, Spot Metals, Indices">
+    <meta name="author" content="Tesla Capital">
+    <meta property="og:title" content="Tesla Capital : CD & Forex Trading | ECN Broker | Online Trading">
+    <meta property="og:description" content="Tesla Capital is an global ECN Forex broker, providing Forex trading, CFD's, Stocks, Commodities, Spot metals and Indices.">
+    <meta property="og:type" content="website">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Tesla Capital : CD & Forex Trading | ECN Broker | Online Trading">
+    <meta name="twitter:description" content="Tesla Capital is an global ECN Forex broker, providing Forex trading, CFD's, Stocks, Commodities, Spot metals and Indices.">
+    <meta name="mobile-web-app-capable" content="yes">
+    
+    <!-- iOS Meta Tags -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    
+    <!-- Remove number input arrows -->
+    <style>
+        /* Chrome, Safari, Edge, Opera */
+        input::-webkit-outer-spin-button,
+        input::-webkit-inner-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        /* Firefox */
+        input[type=number] {
+            -moz-appearance: textfield;
+            appearance: textfield;
+        }
+    </style>
+    <meta name="apple-mobile-web-app-status-bar-style" content="black">
+    <meta name="apple-mobile-web-app-title" content="TESLA">
+    <meta name="format-detection" content="telephone=no">
+    
+    <!-- PWA Manifest -->
+    <link rel="manifest" href="{% url 'manifest' %}">
+    
+    <!-- Apple Touch Icons -->
+    <link rel="apple-touch-icon" href="{% static 'images/qfslog.jpg' %}">
+    <link rel="apple-touch-icon" sizes="180x180" href="{% static 'images/qfslog.jpg' %}">
+    <link rel="apple-touch-icon" sizes="192x192" href="{% static 'images/qfslog.jpg' %}">
+    <link rel="apple-touch-icon" sizes="512x512" href="{% static 'images/qfslog.jpg' %}">
+    
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" integrity="sha512-DTOQO9RWCH3ppGqcWaEA1BIZOC6xxalwEsw9c2QQeAIftl+Vegovlnee1c9QX4TctnWMn13TZye+giMm8e2LwA==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js" defer></script>
+    {% block extra_css %}{% endblock %}
+    <style>
+        [x-cloak] { display: none !important; }
+        * {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        }
+        body {
+            @apply bg-white text-gray-900;
+        }
+        a {
+            @apply text-blue-600 hover:text-blue-700 transition-colors;
+        }
+    </style>
+</head>
+<body class="bg-white text-gray-900" x-data="{ settingsOpen: false }">
+
+    <!-- Desktop Navigation -->
+    <nav class="hidden md:block bg-white border-b border-gray-200 sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center">
+                    <a href="/" class="text-2xl font-bold" style="color: #87CEFA;">TESLA</a>
+                </div>
+                
+                <div class="flex items-center space-x-6">
+                    {% if user.is_authenticated %}
+                        <a href="/dashboard/" class="text-gray-700 hover:text-gray-900 transition">Dashboard</a>
+                        <a href="/investments/" class="text-gray-700 hover:text-gray-900 transition">Investments</a>
+                        <a href="/deposits/" class="text-gray-700 hover:text-gray-900 transition">Deposits</a>
+                        <a href="/withdrawals/" class="text-gray-700 hover:text-gray-900 transition">Withdrawals</a>
+                        <a href="/referrals/" class="text-gray-700 hover:text-gray-900 transition">Referrals</a>
+                        <a href="/support/" class="text-gray-700 hover:text-gray-900 transition">Support</a>
+                        <div class="relative" x-data="{ open: false }">
+                            <button @click="open = !open" class="flex items-center space-x-1 text-gray-700 hover:text-gray-900 transition focus:outline-none">
+                                <span>{{ user.email|truncatechars:20 }}</span>
+                                <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                                    <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd"></path>
+                                </svg>
+                            </button>
+                            <div x-show="open" @click.outside="open = false" class="absolute right-0 mt-2 w-48 bg-white text-gray-900 rounded-lg shadow-xl z-50 border border-gray-200" style="display: none">
+                                <a href="/profile/" class="block px-4 py-2 text-sm text-gray-700 hover:text-gray-900 hover:bg-gray-100 rounded-t-lg transition">Settings</a>
+                                <a href="/logout/" class="block px-4 py-2 text-sm text-red-600 hover:text-red-700 hover:bg-gray-100 rounded-b-lg transition">Logout</a>
+                            </div>
+                        </div>
+                    {% else %}
+                        <a href="/login/" class="text-gray-700 hover:text-gray-900 transition">Login</a>
+                        <a href="/register/" class="bg-blue-600 text-gray-900 px-4 py-2 rounded-lg hover:bg-blue-700 transition font-bold">Register</a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Messages -->
+    {% if messages %}
+        <div class="px-4 mt-4">
+            {% for message in messages %}
+                <div class="bg-{{ message.tags }}-100 border border-{{ message.tags }}-300 text-{{ message.tags }}-800 px-4 py-3 rounded">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+
+    <!-- Main Content -->
+    <main class="pt-8 md:pt-0 px-4 md:px-6 py-6 pb-24 max-w-7xl mx-auto">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Mobile Bottom Nav -->
+    {% if user.is_authenticated %}
+    <nav class="md:hidden fixed left-0 right-0 z-50 bg-gradient-to-r from-blue-50 to-indigo-50 border-t border-blue-100 shadow-[0_-8px_20px_rgba(59,130,246,0.12)]" style="bottom: env(safe-area-inset-bottom, 0px); padding-bottom: max(8px, env(safe-area-inset-bottom, 0px));">
+        <div class="grid grid-cols-5 gap-0">
+            <a href="/dashboard/" class="group flex flex-col items-center justify-center py-3 px-2 transition-all duration-200 hover:bg-blue-100 {% if request.resolver_match.url_name == 'dashboard' or 'dashboard' in request.path %}bg-blue-100 text-blue-600{% else %}text-gray-700 hover:text-blue-600{% endif %}">
+                <i class="fas fa-home text-xl mb-1 transition-transform duration-200 group-hover:scale-110"></i>
+                <span class="text-xs font-semibold">Home</span>
+            </a>
+            <a href="/deposits/" class="group flex flex-col items-center justify-center py-3 px-2 transition-all duration-200 hover:bg-green-100 {% if 'deposit' in request.path %}bg-green-100 text-green-600{% else %}text-gray-700 hover:text-green-600{% endif %}">
+                <i class="fas fa-arrow-down text-xl mb-1 transition-transform duration-200 group-hover:scale-110"></i>
+                <span class="text-xs font-semibold">Deposit</span>
+            </a>
+            <a href="/investments/" class="group flex flex-col items-center justify-center py-3 px-2 transition-all duration-200 hover:bg-purple-100 {% if 'investment' in request.path %}bg-purple-100 text-purple-600{% else %}text-gray-700 hover:text-purple-600{% endif %}">
+                <i class="fas fa-chart-line text-xl mb-1 transition-transform duration-200 group-hover:scale-110"></i>
+                <span class="text-xs font-semibold">Invest</span>
+            </a>
+            <a href="/referrals/" class="group flex flex-col items-center justify-center py-3 px-2 transition-all duration-200 hover:bg-teal-100 {% if 'referral' in request.path %}bg-teal-100 text-teal-600{% else %}text-gray-700 hover:text-teal-600{% endif %}">
+                <i class="fas fa-users text-xl mb-1 transition-transform duration-200 group-hover:scale-110"></i>
+                <span class="text-xs font-semibold">Referrals</span>
+            </a>
+            <a href="/settings/" class="group flex flex-col items-center justify-center py-3 px-2 transition-all duration-200 hover:bg-pink-100 text-gray-700 hover:text-pink-600">
+                <i class="fas fa-cog text-xl mb-1 transition-transform duration-200 group-hover:scale-110"></i>
+                <span class="text-xs font-semibold">Settings</span>
+            </a>
+        </div>
+    </nav>
+    {% endif %}
+
+    <!-- Footer -->
+    <footer class="hidden md:block bg-gray-100 border-t border-gray-200 mt-12 pb-8">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 text-center">
+            <p class="text-gray-600">&copy; {% now "Y" %} TESLA CAPITAL. All rights reserved.</p>
+        </div>
+    </footer>
+
+    <!-- PWA Service Worker Registration -->
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('/static/sw.js')
+                    .then(registration => {
+                        console.log('✅ PWA: Service Worker registered');
+                    })
+                    .catch(err => {
+                        console.log('PWA: Service Worker registration failed:', err);
+                    });
+            });
+        }
+        
+        // iOS Install Prompt Helper
+        let deferredPrompt;
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+        });
+    </script>
+
+    <script src="/static/js/main.js"></script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,493 @@
+{% extends 'base.html' %}
+{% load currency_filters %}
+
+{% block title %}Investments - TESLA CAPITAL{% endblock %}
+
+{% block content %}
+<div class="space-y-8 px-4 md:px-0">
+    <!-- Header -->
+    <div class="border-b border-gray-200 pb-6">
+        <h1 class="text-2xl md:text-3xl font-bold text-gray-900">Investment Plans</h1>
+        <p class="text-gray-600 mt-2">Grow your wealth with our secure investment plans</p>
+    </div>
+
+    <!-- Alert Messages (hidden, will trigger modal) -->
+    {% if success %}
+    <div id="alert-success-msg" style="display:none">{{ success }}</div>
+    {% endif %}
+    
+    {% if error %}
+    <div id="alert-error-msg" style="display:none">{{ error }}</div>
+    {% endif %}
+
+    <!-- Hidden CSRF token for JavaScript -->
+    <form style="display:none;">
+        {% csrf_token %}
+    </form>
+
+    <!-- Investment Amount Filter -->
+    <div class="bg-gradient-to-r from-gray-50 to-white rounded-xl shadow-lg p-5 border border-gray-200">
+        <div class="grid md:grid-cols-3 gap-4 items-center">
+            <!-- Amount Input Section -->
+            <div class="md:col-span-2">
+                <label for="amountFilter" class="block text-sm font-bold text-gray-900 mb-2 flex items-center gap-2">
+                    <svg class="w-4 h-4 text-gray-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    </svg>
+                    Enter Your Investment Amount
+                </label>
+                <div class="relative">
+                    <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                        <span class="text-gray-600 text-lg font-bold">$</span>
+                    </div>
+                    <input 
+                        type="number" 
+                        id="amountFilter" 
+                        placeholder="0.00" 
+                        step="0.01" 
+                        min="0"
+                        class="w-full pl-10 pr-4 py-2 text-base font-bold bg-white border-2 border-gray-300 text-gray-900 rounded-lg focus:outline-none focus:border-gray-500 focus:ring-2 focus:ring-gray-200 placeholder-gray-400 transition-all shadow-sm"
+                        oninput="filterPlansByAmount()"
+                    >
+                </div>
+                <div class="mt-2 flex flex-wrap gap-2">
+                    <span class="text-xs font-semibold text-gray-500">Quick Select:</span>
+                    <button onclick="document.getElementById('amountFilter').value = '100'; filterPlansByAmount();" class="text-xs px-2 py-1 bg-white border border-gray-300 rounded-full hover:bg-gray-100 transition font-semibold text-gray-700">$100</button>
+                    <button onclick="document.getElementById('amountFilter').value = '500'; filterPlansByAmount();" class="text-xs px-2 py-1 bg-white border border-gray-300 rounded-full hover:bg-gray-100 transition font-semibold text-gray-700">$500</button>
+                    <button onclick="document.getElementById('amountFilter').value = '1000'; filterPlansByAmount();" class="text-xs px-2 py-1 bg-white border border-gray-300 rounded-full hover:bg-gray-100 transition font-semibold text-gray-700">$1,000</button>
+                    <button onclick="document.getElementById('amountFilter').value = '5000'; filterPlansByAmount();" class="text-xs px-2 py-1 bg-white border border-gray-300 rounded-full hover:bg-gray-100 transition font-semibold text-gray-700">$5,000</button>
+                    <button onclick="document.getElementById('amountFilter').value = '10000'; filterPlansByAmount();" class="text-xs px-2 py-1 bg-white border border-gray-300 rounded-full hover:bg-gray-100 transition font-semibold text-gray-700">$10,000</button>
+                </div>
+            </div>
+            
+            <!-- Available Balance Section -->
+            <div class="md:col-span-1">
+                <div class="bg-white rounded-lg p-4 border border-gray-300 shadow-sm">
+                    <div class="flex items-center gap-2 mb-2">
+                        <div class="bg-gray-100 rounded-full p-1.5">
+                            <svg class="w-4 h-4 text-gray-700" fill="currentColor" viewBox="0 0 20 20">
+                                <path d="M8.433 7.418c.155-.103.346-.196.567-.267v1.698a2.305 2.305 0 01-.567-.267C8.07 8.34 8 8.114 8 8c0-.114.07-.34.433-.582zM11 12.849v-1.698c.22.071.412.164.567.267.364.243.433.468.433.582 0 .114-.07.34-.433.582a2.305 2.305 0 01-.567.267z"/>
+                                <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-13a1 1 0 10-2 0v.092a4.535 4.535 0 00-1.676.662C6.602 6.234 6 7.009 6 8c0 .99.602 1.765 1.324 2.246.48.32 1.054.545 1.676.662v1.941c-.391-.127-.68-.317-.843-.504a1 1 0 10-1.51 1.31c.562.649 1.413 1.076 2.353 1.253V15a1 1 0 102 0v-.092a4.535 4.535 0 001.676-.662C13.398 13.766 14 12.991 14 12c0-.99-.602-1.765-1.324-2.246A4.535 4.535 0 0011 9.092V7.151c.391.127.68.317.843.504a1 1 0 101.511-1.31c-.563-.649-1.413-1.076-2.354-1.253V5z" clip-rule="evenodd"/>
+                            </svg>
+                        </div>
+                        <p class="text-xs font-semibold text-gray-600 uppercase tracking-wide">Available Balance</p>
+                    </div>
+                    <p class="text-2xl font-bold text-gray-900">{% currency_display balance %}</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Investment Plans Grid -->
+    <div>
+        <h2 class="text-lg font-bold text-gray-900 mb-3 flex items-center gap-2">
+            <svg class="w-4 h-4 text-gray-900" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"></path>
+            </svg>
+            Available Investment Plans
+        </h2>
+        
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3" id="plans-grid">
+            {% if plans %}
+                {% for plan in plans %}
+                <div class="plan-card group bg-white rounded-lg shadow-md border border-gray-200 hover:border-gray-300 overflow-hidden hover:shadow-xl transition-all duration-300 h-full flex flex-col" 
+                     data-min="{{ plan.minimum_investment }}" 
+                     data-max="{% if plan.maximum_investment %}{{ plan.maximum_investment }}{% else %}999999999{% endif %}">
+                    <!-- Plan Content -->
+                    <div class="p-3 flex-grow flex flex-col">
+                        <h3 class="text-base font-bold text-gray-900 mb-3">{{ plan.name }}</h3>
+                        
+                        <!-- Plan Details -->
+                        <div class="space-y-2 mb-3">
+                            <div class="flex justify-between items-center p-1.5 bg-white rounded border border-gray-300">
+                                <p class="text-xs text-gray-600 font-medium">ROI</p>
+                                <p class="text-sm font-bold text-gray-900">{{ plan.roi_percentage }}%</p>
+                            </div>
+                            
+                            <div class="flex justify-between items-center p-1.5 bg-white rounded border border-gray-300">
+                                <p class="text-xs text-gray-600 font-medium">Duration</p>
+                                <p class="text-sm font-bold text-gray-900">{{ plan.duration_days }} {% if plan.duration_days == 1 %}Day{% else %}Days{% endif %}</p>
+                            </div>
+                            
+                            <div class="flex justify-between items-center p-1.5 bg-white rounded border border-gray-300">
+                                <p class="text-xs text-gray-600 font-medium">Min - Max</p>
+                                <p class="text-sm font-bold text-gray-900">{% currency_display plan.minimum_investment %}{% if plan.maximum_investment %} - {% currency_display plan.maximum_investment %}{% else %} - Unlimited{% endif %}</p>
+                            </div>
+                        </div>
+                        
+                        <!-- Invest Button -->
+                        <div class="mt-auto">
+                            {% if balance >= plan.minimum_investment %}
+                                <a href="#" onclick="investInPlan('{{ plan.id }}', '{{ plan.name }}', {{ plan.minimum_investment }}, {% if plan.maximum_investment %}{{ plan.maximum_investment }}{% else %}null{% endif %}); return false;" class="block w-full bg-white hover:bg-gray-100 text-gray-900 border border-gray-300 font-bold py-3 px-4 rounded-lg transition shadow-md hover:shadow-lg text-center">
+                                    <span class="flex items-center justify-center gap-2">
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                                        </svg>
+                                        Invest Now
+                                    </span>
+                                </a>
+                            {% else %}
+                                <button type="button" class="w-full bg-gray-300 text-gray-500 font-bold py-3 px-4 rounded-lg cursor-not-allowed flex items-center justify-center gap-2" disabled title="Insufficient balance">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path>
+                                    </svg>
+                                    Insufficient Balance
+                                </button>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            {% else %}
+                <div class="col-span-full bg-white rounded-xl shadow-lg p-12 border-2 border-gray-200 text-center">
+                    <div class="bg-gray-100 rounded-full w-20 h-20 flex items-center justify-center mx-auto mb-4">
+                        <svg class="w-10 h-10 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                    </div>
+                    <p class="text-gray-900 text-xl font-bold mb-2">No Investment Plans Available</p>
+                    <p class="text-gray-500">Check back later for new investment opportunities</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Active Investments -->
+    <div>
+        <div class="flex items-center justify-between mb-4 border-b border-gray-200 pb-3">
+            <h2 class="text-xl font-bold text-gray-900 flex items-center gap-2">
+                <svg class="w-5 h-5 text-gray-900" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z"></path>
+                </svg>
+                Your Active Investments
+            </h2>
+            <span class="text-xs text-gray-600 bg-gray-100 px-3 py-1 rounded-full font-medium">{{ user_investments|length }} Active</span>
+        </div>
+        
+        {% if user_investments %}
+        <!-- Desktop Table View -->
+        <div class="bg-white rounded-lg shadow-md border border-gray-200 overflow-hidden hidden md:block">
+            <div class="overflow-x-auto">
+                <table class="w-full text-xs">
+                    <thead class="bg-gray-100">
+                        <tr>
+                            <th class="px-3 py-2 text-left text-xs font-bold text-gray-900 uppercase tracking-wider">Plan</th>
+                            <th class="px-3 py-2 text-right text-xs font-bold text-gray-900 uppercase tracking-wider">Amount</th>
+                            <th class="px-3 py-2 text-center text-xs font-bold text-gray-900 uppercase tracking-wider">ROI</th>
+                            <th class="px-3 py-2 text-left text-xs font-bold text-gray-900 uppercase tracking-wider">Start Date</th>
+                            <th class="px-3 py-2 text-left text-xs font-bold text-gray-900 uppercase tracking-wider">End Date</th>
+                            <th class="px-3 py-2 text-right text-xs font-bold text-gray-900 uppercase tracking-wider">Expected</th>
+                            <th class="px-3 py-2 text-center text-xs font-bold text-gray-900 uppercase tracking-wider">Status</th>
+                            <th class="px-3 py-2 text-center text-xs font-bold text-gray-900 uppercase tracking-wider">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="investments-table" class="divide-y divide-gray-200 bg-white">
+                        {% for inv in user_investments %}
+                        <tr class="hover:bg-blue-50 transition-colors duration-200">
+                            <td class="px-3 py-2 text-gray-900 font-semibold text-xs whitespace-nowrap">{{ inv.plan.name }}</td>
+                            <td class="px-3 py-2 text-right text-gray-900 font-bold text-xs whitespace-nowrap">{% currency_display inv.amount %}</td>
+                            <td class="px-3 py-2 text-center">
+                                <span class="bg-green-100 text-green-800 px-2 py-1 rounded-full text-xs font-bold whitespace-nowrap">{{ inv.plan.roi_percentage }}%</span>
+                            </td>
+                            <td class="px-3 py-2 text-gray-600 text-xs whitespace-nowrap">{{ inv.start_date|date:"M d, Y" }}</td>
+                            <td class="px-3 py-2 text-gray-600 text-xs whitespace-nowrap">{{ inv.end_date|date:"M d, Y" }}</td>
+                            <td class="px-3 py-2 text-right font-bold text-green-600 text-xs whitespace-nowrap">{% currency_display inv.expected_return %}</td>
+                            <td class="px-3 py-2 text-center">
+                                <span class="text-xs font-bold px-2 py-1 rounded-full whitespace-nowrap
+                                    {% if inv.status == 'active' %}bg-green-100 text-green-800
+                                    {% elif inv.status == 'cancelled' %}bg-red-100 text-red-800
+                                    {% elif inv.status == 'completed' %}bg-blue-100 text-blue-800
+                                    {% else %}bg-gray-100 text-gray-800{% endif %}">
+                                    {{ inv.get_status_display }}
+                                </span>
+                            </td>
+                            <td class="px-3 py-2 text-center">
+                                {% if inv.status == 'active' %}
+                                <form method="post" action="/investments/" class="inline" id="cancel-form-{{ inv.id }}">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="cancel_investment" value="1">
+                                    <input type="hidden" name="investment_id" value="{{ inv.id }}">
+                                    <button type="button" onclick="showCancelConfirm({{ inv.id }})" class="bg-red-500 hover:bg-red-600 text-white text-xs font-bold px-2 py-1 rounded-lg transition shadow-sm hover:shadow-md whitespace-nowrap">
+                                        Cancel
+                                    </button>
+                                </form>
+                                {% else %}
+                                <span class="text-gray-400 text-xs font-medium">-</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Mobile Card View -->
+        <div class="md:hidden space-y-3">
+            {% for inv in user_investments %}
+            <div class="bg-white rounded-lg shadow-md border border-gray-200 p-3">
+                <div class="flex items-start justify-between mb-2">
+                    <div>
+                        <p class="text-xs text-gray-600 font-semibold uppercase">Plan</p>
+                        <p class="text-base font-bold text-gray-900">{{ inv.plan.name }}</p>
+                    </div>
+                    <span class="text-xs font-bold px-2 py-1 rounded-full
+                        {% if inv.status == 'active' %}bg-green-100 text-green-800
+                        {% elif inv.status == 'cancelled' %}bg-red-100 text-red-800
+                        {% elif inv.status == 'completed' %}bg-blue-100 text-blue-800
+                        {% else %}bg-gray-100 text-gray-800{% endif %}">
+                        {{ inv.get_status_display }}
+                    </span>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2 mb-3">
+                    <div class="bg-gray-50 rounded-lg p-2">
+                        <p class="text-xs text-gray-600 font-semibold mb-1">Amount</p>
+                        <p class="text-sm font-bold text-gray-900">{% currency_display inv.amount %}</p>
+                    </div>
+                    <div class="bg-gray-50 rounded-lg p-2">
+                        <p class="text-xs text-gray-600 font-semibold mb-1">ROI</p>
+                        <p class="text-sm font-bold text-green-600">{{ inv.plan.roi_percentage }}%</p>
+                    </div>
+                    <div class="bg-gray-50 rounded-lg p-2">
+                        <p class="text-xs text-gray-600 font-semibold mb-1">Start Date</p>
+                        <p class="text-xs font-semibold text-gray-900">{{ inv.start_date|date:"M d, Y" }}</p>
+                    </div>
+                    <div class="bg-gray-50 rounded-lg p-2">
+                        <p class="text-xs text-gray-600 font-semibold mb-1">End Date</p>
+                        <p class="text-xs font-semibold text-gray-900">{{ inv.end_date|date:"M d, Y" }}</p>
+                    </div>
+                </div>
+
+                <div class="bg-green-50 border border-green-200 rounded-lg p-2 mb-3">
+                    <p class="text-xs text-gray-600 font-semibold mb-1">Expected Return</p>
+                    <p class="text-lg font-bold text-green-600">{% currency_display inv.expected_return %}</p>
+                </div>
+
+                {% if inv.status == 'active' %}
+                <form method="post" action="/investments/" class="w-full" id="cancel-form-mobile-{{ inv.id }}">
+                    {% csrf_token %}
+                    <input type="hidden" name="cancel_investment" value="1">
+                    <input type="hidden" name="investment_id" value="{{ inv.id }}">
+                    <button type="button" onclick="showCancelConfirm({{ inv.id }}, true)" class="w-full bg-red-500 hover:bg-red-600 text-white text-xs font-bold py-2 rounded-lg transition shadow-sm hover:shadow-md">
+                        Cancel Investment
+                    </button>
+                </form>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="bg-white rounded-xl shadow-lg p-12 border-2 border-gray-200 text-center">
+            <div class="bg-gray-100 rounded-full w-20 h-20 flex items-center justify-center mx-auto mb-4">
+                <svg class="w-10 h-10 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/>
+                </svg>
+            </div>
+            <p class="text-gray-900 text-xl font-bold mb-2">No Active Investments</p>
+            <p class="text-gray-500">Choose a plan above to start investing and earning returns</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<script>
+function showInlineAlert(message, type) {
+    const overlay = document.createElement('div');
+    overlay.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.5);display:flex;align-items:center;justify-content:center;z-index:10000;animation:fadeIn 0.2s ease-out';
+    
+    const modal = document.createElement('div');
+    modal.style.cssText = 'background:white;border-radius:16px;padding:0;max-width:420px;width:90%;box-shadow:0 20px 40px rgba(0,0,0,0.15);animation:slideUp 0.3s ease-out;overflow:hidden;border:1px solid #e5e7eb';
+    
+    const icon = type === 'success' ? '✓' : '✕';
+    const title = type === 'success' ? 'Success' : 'Error';
+    
+    modal.innerHTML = `
+        <style>
+            @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+            @keyframes slideUp { from { transform: translateY(50px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+            @keyframes iconPop { from { transform: scale(0); } to { transform: scale(1); } }
+            .alert-btn:hover { background:#f3f4f6; }
+        </style>
+        <div style="padding:40px 32px 32px;text-align:center;background:#fafafa">
+            <div style="width:64px;height:64px;background:white;border-radius:50%;margin:0 auto 20px;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(0,0,0,0.08);animation:iconPop 0.3s ease-out;border:2px solid #e5e7eb">
+                <span style="font-size:32px;color:#374151">${icon}</span>
+            </div>
+            <h2 style="color:#111827;font-size:22px;font-weight:700;margin:0 0 8px">${title}</h2>
+        </div>
+        <div style="padding:24px 32px 32px">
+            <p style="color:#6b7280;font-size:15px;margin:0 0 24px;line-height:1.6">${message}</p>
+            <button id="alert-ok-btn" class="alert-btn" style="background:#f9fafb;color:#374151;border:1px solid #d1d5db;padding:12px 24px;border-radius:10px;font-weight:600;cursor:pointer;font-size:15px;width:100%;transition:all 0.2s">Okay</button>
+        </div>
+    `;
+    
+    overlay.appendChild(modal);
+    document.body.appendChild(overlay);
+    
+    const closeAlert = () => {
+        overlay.style.animation = 'fadeIn 0.2s ease-out reverse';
+        modal.style.animation = 'slideUp 0.3s ease-out reverse';
+        setTimeout(() => overlay.remove(), 200);
+    };
+    
+    document.getElementById('alert-ok-btn').onclick = closeAlert;
+    overlay.onclick = (e) => { if (e.target === overlay) closeAlert(); };
+}
+
+// Light themed cancel confirmation modal
+function showCancelConfirm(investmentId, isMobile = false) {
+    const overlay = document.createElement('div');
+    overlay.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.5);display:flex;align-items:center;justify-content:center;z-index:10000;animation:fadeIn 0.2s ease-out';
+    
+    const modal = document.createElement('div');
+    modal.style.cssText = 'background:white;border-radius:16px;padding:0;max-width:420px;width:90%;box-shadow:0 20px 40px rgba(0,0,0,0.15);animation:slideUp 0.3s ease-out;overflow:hidden;border:1px solid #e5e7eb';
+    
+    modal.innerHTML = `
+        <style>
+            @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+            @keyframes slideUp { from { transform: translateY(50px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+            @keyframes iconPop { from { transform: scale(0); } to { transform: scale(1); } }
+            .confirm-btn:hover { background:#f3f4f6; }
+            .confirm-btn-primary:hover { background:#374151; }
+        </style>
+        <div style="padding:40px 32px 32px;text-align:center;background:#fafafa">
+            <div style="width:64px;height:64px;background:white;border-radius:50%;margin:0 auto 20px;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(0,0,0,0.08);animation:iconPop 0.3s ease-out;border:2px solid #e5e7eb">
+                <span style="font-size:32px;color:#374151">?</span>
+            </div>
+            <h2 style="color:#111827;font-size:22px;font-weight:700;margin:0 0 8px">Cancel Investment?</h2>
+        </div>
+        <div style="padding:24px 32px 32px">
+            <p style="color:#6b7280;font-size:15px;margin:0 0 24px;line-height:1.6">Are you sure you want to cancel this investment? The amount will be refunded to your balance.</p>
+            <div style="display:flex;gap:12px">
+                <button id="cancel-no-btn" class="confirm-btn" style="background:#f9fafb;color:#374151;border:1px solid #d1d5db;padding:12px 20px;border-radius:10px;font-weight:600;cursor:pointer;font-size:15px;flex:1;transition:all 0.2s">No, Keep It</button>
+                <button id="cancel-yes-btn" class="confirm-btn confirm-btn-primary" style="background:#1f2937;color:white;border:none;padding:12px 20px;border-radius:10px;font-weight:600;cursor:pointer;font-size:15px;flex:1;transition:all 0.2s">Yes, Cancel</button>
+            </div>
+        </div>
+    `;
+    
+    overlay.appendChild(modal);
+    document.body.appendChild(overlay);
+    
+    const closeModal = () => {
+        overlay.style.animation = 'fadeIn 0.2s ease-out reverse';
+        modal.style.animation = 'slideUp 0.3s ease-out reverse';
+        setTimeout(() => overlay.remove(), 200);
+    };
+    
+    document.getElementById('cancel-no-btn').onclick = closeModal;
+    document.getElementById('cancel-yes-btn').onclick = () => {
+        const formId = isMobile ? `cancel-form-mobile-${investmentId}` : `cancel-form-${investmentId}`;
+        document.getElementById(formId).submit();
+    };
+    overlay.onclick = (e) => { if (e.target === overlay) closeModal(); };
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    const successDiv = document.getElementById('alert-success-msg');
+    const errorDiv = document.getElementById('alert-error-msg');
+    
+    if (successDiv && successDiv.textContent.trim()) {
+        showInlineAlert(successDiv.textContent.trim(), 'success');
+        successDiv.remove();
+    } else if (errorDiv && errorDiv.textContent.trim()) {
+        showInlineAlert(errorDiv.textContent.trim(), 'error');
+        errorDiv.remove();
+    }
+});
+
+// Filter plans by investment amount
+function filterPlansByAmount() {
+    const amountInput = document.getElementById('amountFilter');
+    const amount = parseFloat(amountInput.value) || 0;
+    const planCards = document.querySelectorAll('.plan-card');
+    
+    planCards.forEach(card => {
+        const min = parseFloat(card.dataset.min);
+        const max = parseFloat(card.dataset.max);
+        
+        if (amount > 0) {
+            if (amount >= min && amount <= max) {
+                // Highlight matching plan
+                card.style.border = '3px solid #374151';
+                card.style.boxShadow = '0 10px 40px rgba(0, 0, 0, 0.15)';
+                card.style.transform = 'scale(1.02)';
+                card.style.opacity = '1';
+            } else {
+                // Dim non-matching plans
+                card.style.border = '2px solid #e5e7eb';
+                card.style.boxShadow = '';
+                card.style.transform = 'scale(1)';
+                card.style.opacity = '0.4';
+            }
+        } else {
+            // Reset all plans when no amount entered
+            card.style.border = '2px solid #e5e7eb';
+            card.style.boxShadow = '';
+            card.style.transform = 'scale(1)';
+            card.style.opacity = '1';
+        }
+    });
+}
+
+function clearAmountFilter() {
+    const amountInput = document.getElementById('amountFilter');
+    amountInput.value = '';
+    filterPlansByAmount();
+}
+
+function investInPlan(planId, planName, minAmount, maxAmount) {
+    const amountFilter = document.getElementById('amountFilter');
+    const amount = parseFloat(amountFilter.value) || 0;
+    
+    // Check if user entered an amount in the filter
+    if (amount <= 0) {
+        showInlineAlert('Please enter an investment amount in the field above', 'error');
+        // Scroll to the amount input
+        amountFilter.focus();
+        amountFilter.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        return;
+    }
+    
+    // Validate the amount
+    if (amount < minAmount) {
+        showInlineAlert(`Minimum investment for ${planName} is $${minAmount.toLocaleString()}`, 'error');
+        return;
+    }
+    if (maxAmount && amount > maxAmount) {
+        showInlineAlert(`Maximum investment for ${planName} is $${maxAmount.toLocaleString()}`, 'error');
+        return;
+    }
+    
+    // Create and submit form
+    const form = document.createElement('form');
+    form.method = 'POST';
+    form.action = '/investments/';
+    
+    // Add CSRF token
+    const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+    const csrfInput = document.createElement('input');
+    csrfInput.type = 'hidden';
+    csrfInput.name = 'csrfmiddlewaretoken';
+    csrfInput.value = csrfToken;
+    form.appendChild(csrfInput);
+    
+    // Add plan ID
+    const planInput = document.createElement('input');
+    planInput.type = 'hidden';
+    planInput.name = 'plan';
+    planInput.value = planId;
+    form.appendChild(planInput);
+    
+    // Add amount
+    const amountInput = document.createElement('input');
+    amountInput.type = 'hidden';
+    amountInput.name = 'amount';
+    amountInput.value = amount;
+    form.appendChild(amountInput);
+    
+    document.body.appendChild(form);
+    form.submit();
+}
+</script>
+
+{% endblock %}
